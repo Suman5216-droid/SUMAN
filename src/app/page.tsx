@@ -17,7 +17,6 @@ import SettingsPage from '@/components/settings-page';
 import { SumanLogo } from '@/components/SumanLogo';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Mail, Phone } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
 type Page = 'inventory' | 'support' | 'settings';
 

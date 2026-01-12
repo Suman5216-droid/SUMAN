@@ -17,7 +17,6 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -219,13 +218,13 @@ export default function InventoryPage() {
     if (parts.length === 0) {
       return { totalValue: 0, totalParts: 0, highestValuePart: null, lowestValuePart: null };
     }
-
+  
     const totalValue = parts.reduce((total, part) => total + part.quantity * part.price, 0);
     const totalParts = parts.reduce((total, part) => total + part.quantity, 0);
-
-    const highestValuePart = parts.reduce((max, part) => (part.price * part.quantity > max.price * max.quantity ? part : max));
-    const lowestValuePart = parts.reduce((min, part) => (part.price * part.quantity < min.price * min.quantity ? part : min));
-
+  
+    const highestValuePart = parts.reduce((max, part) => (part.price * part.quantity > max.price * max.quantity ? part : max), parts[0]);
+    const lowestValuePart = parts.reduce((min, part) => (part.price * part.quantity < min.price * min.quantity ? part : min), parts[0]);
+  
     return { totalValue, totalParts, highestValuePart, lowestValuePart };
   }, [parts]);
 
@@ -355,9 +354,6 @@ export default function InventoryPage() {
                         <DialogContent className="sm:max-w-[425px]">
                         <DialogHeader>
                             <DialogTitle>Add New Part</DialogTitle>
-                            <DialogDescription>
-                            Enter the details for the new part to add it to your inventory.
-                            </DialogDescription>
                         </DialogHeader>
                         <PartForm onSubmit={handleAddPart} onClose={() => setIsAddDialogOpen(false)} />
                         </DialogContent>
@@ -389,7 +385,7 @@ export default function InventoryPage() {
                         <CardTitle className="text-sm font-medium">Highest Value Part</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
+                        <div className="text-2xl font-bold truncate">
                             {inventorySummary.highestValuePart ? inventorySummary.highestValuePart.partName : 'N/A'}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -402,7 +398,7 @@ export default function InventoryPage() {
                         <CardTitle className="text-sm font-medium">Lowest Value Part</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
+                        <div className="text-2xl font-bold truncate">
                             {inventorySummary.lowestValuePart ? inventorySummary.lowestValuePart.partName : 'N/A'}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -416,9 +412,6 @@ export default function InventoryPage() {
                 <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>Edit Part</DialogTitle>
-                    <DialogDescription>
-                    Update the details for this part.
-                    </DialogDescription>
                 </DialogHeader>
                 {editingPart && (
                     <PartForm onSubmit={handleEditPart} defaultValues={editingPart} onClose={() => setIsEditDialogOpen(false)} />
