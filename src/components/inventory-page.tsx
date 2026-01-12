@@ -35,7 +35,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from "jspdf";
@@ -216,16 +216,15 @@ export default function InventoryPage() {
   }, [parts, searchTerm]);
 
   const inventorySummary = useMemo(() => {
+    if (parts.length === 0) {
+      return { totalValue: 0, totalParts: 0, highestValuePart: null, lowestValuePart: null };
+    }
+
     const totalValue = parts.reduce((total, part) => total + part.quantity * part.price, 0);
     const totalParts = parts.reduce((total, part) => total + part.quantity, 0);
 
-    let highestValuePart: Part | null = null;
-    let lowestValuePart: Part | null = null;
-
-    if (parts.length > 0) {
-        highestValuePart = parts.reduce((max, part) => (part.price * part.quantity > max.price * max.quantity ? part : max));
-        lowestValuePart = parts.reduce((min, part) => (part.price * part.quantity < min.price * min.quantity ? part : min));
-    }
+    const highestValuePart = parts.reduce((max, part) => (part.price * part.quantity > max.price * max.quantity ? part : max));
+    const lowestValuePart = parts.reduce((min, part) => (part.price * part.quantity < min.price * min.quantity ? part : min));
 
     return { totalValue, totalParts, highestValuePart, lowestValuePart };
   }, [parts]);
@@ -291,9 +290,9 @@ export default function InventoryPage() {
   const exportToCSV = () => {
     const headers = ['Part Name', 'Part Number', 'Supplier', 'Quantity', 'Price', 'Total Value'];
     const rows = filteredParts.map(part => [
-      part.partName,
-      part.partNumber,
-      part.supplier,
+      `"${part.partName.replace(/"/g, '""')}"`,
+      `"${part.partNumber.replace(/"/g, '""')}"`,
+      `"${part.supplier.replace(/"/g, '""')}"`,
       part.quantity,
       part.price.toFixed(2),
       (part.quantity * part.price).toFixed(2)
