@@ -22,7 +22,6 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -39,32 +38,29 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from "@/hooks/use-toast";
-import { SumanLogo } from './SumanLogo';
 
 type Part = {
   id: string;
   partNumber: string;
-  description: string;
   quantity: number;
   price: number;
 };
 
 const initialParts: Part[] = [
-  { id: '1', partNumber: 'TRK-001', description: 'Heavy-Duty Air Filter', quantity: 15, price: 45.99 },
-  { id: '2', partNumber: 'TRK-002', description: 'Brake Pad Set', quantity: 30, price: 120.50 },
-  { id: '3', partNumber: 'TRK-003', description: 'Engine Oil (5 Gallon)', quantity: 10, price: 75.00 },
-  { id: '4', partNumber: 'TRK-004', description: '12-Volt Battery', quantity: 8, price: 150.75 },
-  { id: '5', partNumber: 'TRK-005', description: 'Headlight Assembly', quantity: 22, price: 89.99 },
-  { id: '6', partNumber: 'TRK-006', description: 'Radiator Hose Kit', quantity: 18, price: 35.25 },
-  { id: '7', partNumber: 'TRK-007', description: 'Fuel Injector', quantity: 40, price: 95.00 },
-  { id: '8', partNumber: 'TRK-008', description: 'Alternator', quantity: 12, price: 210.00 },
-  { id: '9', partNumber: 'TRK-009', description: 'Tire - 295/75R22.5', quantity: 50, price: 450.00 },
-  { id: '10', partNumber: 'TRK-010', description: 'Windshield Wiper Blade (22")', quantity: 100, price: 12.99 },
+  { id: '1', partNumber: 'TRK-001', quantity: 15, price: 45.99 },
+  { id: '2', partNumber: 'TRK-002', quantity: 30, price: 120.50 },
+  { id: '3', partNumber: 'TRK-003', quantity: 10, price: 75.00 },
+  { id: '4', partNumber: 'TRK-004', quantity: 8, price: 150.75 },
+  { id: '5', partNumber: 'TRK-005', quantity: 22, price: 89.99 },
+  { id: '6', partNumber: 'TRK-006', quantity: 18, price: 35.25 },
+  { id: '7', partNumber: 'TRK-007', quantity: 40, price: 95.00 },
+  { id: '8', partNumber: 'TRK-008', quantity: 12, price: 210.00 },
+  { id: '9', partNumber: 'TRK-009', quantity: 50, price: 450.00 },
+  { id: '10', partNumber: 'TRK-010', quantity: 100, price: 12.99 },
 ];
 
 const partSchema = z.object({
   partNumber: z.string().min(1, 'Part number is required'),
-  description: z.string().min(1, 'Description is required'),
   quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative number'),
   price: z.coerce.number().min(0.01, 'Price must be greater than 0'),
 });
@@ -82,7 +78,6 @@ function PartForm({
       resolver: zodResolver(partSchema),
       defaultValues: defaultValues || {
         partNumber: '',
-        description: '',
         quantity: 0,
         price: 0,
       },
@@ -99,19 +94,6 @@ function PartForm({
                 <FormLabel>Part Number</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g., TRK-011" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Description</FormLabel>
-                <FormControl>
-                  <Input placeholder="e.g., Serpentine Belt" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -170,8 +152,7 @@ export default function InventoryPage() {
     if (!searchTerm) return parts;
     return parts.filter(
       (part) =>
-        part.partNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        part.description.toLowerCase().includes(searchTerm.toLowerCase())
+        part.partNumber.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [parts, searchTerm]);
 
@@ -199,7 +180,7 @@ export default function InventoryPage() {
     setParts((currentParts) => [newPart, ...currentParts]);
     toast({
       title: "Part Added",
-      description: `"${values.description}" has been added to the inventory.`,
+      description: `Part "${values.partNumber}" has been added to the inventory.`,
     })
     setIsAddDialogOpen(false);
   }
@@ -213,7 +194,7 @@ export default function InventoryPage() {
     );
     toast({
       title: 'Part Updated',
-      description: `"${values.description}" has been updated.`,
+      description: `Part "${values.partNumber}" has been updated.`,
     });
     setEditingPart(null);
     setIsEditDialogOpen(false);
@@ -225,7 +206,7 @@ export default function InventoryPage() {
         setParts((currentParts) => currentParts.filter((part) => part.id !== partId));
         toast({
           title: 'Part Deleted',
-          description: `"${partToDelete.description}" has been removed from inventory.`,
+          description: `Part "${partToDelete.partNumber}" has been removed from inventory.`,
           variant: 'destructive',
         });
     }
@@ -308,8 +289,7 @@ export default function InventoryPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[150px]">Part Number</TableHead>
-                      <TableHead>Description</TableHead>
+                      <TableHead>Part Number</TableHead>
                       <TableHead className="text-center w-[150px]">Quantity</TableHead>
                       <TableHead className="text-right w-[120px]">Price</TableHead>
                       <TableHead className="text-right w-[120px]">Total Value</TableHead>
@@ -321,14 +301,13 @@ export default function InventoryPage() {
                       filteredParts.map((part) => (
                         <TableRow key={part.id}>
                           <TableCell className="font-medium">{part.partNumber}</TableCell>
-                          <TableCell>{part.description}</TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
-                               <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.description}`}>
+                               <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.partNumber}`}>
                                 <Minus className="h-4 w-4" />
                               </Button>
                               <span className="w-8 text-center">{part.quantity}</span>
-                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, 1)} aria-label={`Increase quantity for ${part.description}`}>
+                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, 1)} aria-label={`Increase quantity for ${part.partNumber}`}>
                                 <Plus className="h-4 w-4" />
                               </Button>
                             </div>
@@ -341,12 +320,12 @@ export default function InventoryPage() {
                           </TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} aria-label={`Edit ${part.description}`}>
+                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} aria-label={`Edit ${part.partNumber}`}>
                                     <Edit className="h-4 w-4" />
                                 </Button>
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="icon" aria-label={`Delete ${part.description}`}>
+                                    <Button variant="ghost" size="icon" aria-label={`Delete ${part.partNumber}`}>
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                     </Button>
                                   </AlertDialogTrigger>
@@ -370,7 +349,7 @@ export default function InventoryPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={6} className="h-24 text-center">
+                        <TableCell colSpan={5} className="h-24 text-center">
                           No parts found.
                         </TableCell>
                       </TableRow>
