@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
-import { PlusCircle, Search, Minus, Plus } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Minus, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -24,6 +24,17 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -58,21 +69,102 @@ const partSchema = z.object({
   price: z.coerce.number().min(0.01, 'Price must be greater than 0'),
 });
 
+function PartForm({
+    onSubmit,
+    defaultValues,
+    onClose,
+  }: {
+    onSubmit: (values: z.infer<typeof partSchema>) => void;
+    defaultValues?: Partial<z.infer<typeof partSchema>>;
+    onClose: () => void;
+  }) {
+    const form = useForm<z.infer<typeof partSchema>>({
+      resolver: zodResolver(partSchema),
+      defaultValues: defaultValues || {
+        partNumber: '',
+        description: '',
+        quantity: 0,
+        price: 0,
+      },
+    });
+  
+    return (
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
+          <FormField
+            control={form.control}
+            name="partNumber"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Part Number</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., TRK-011" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., Serpentine Belt" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="quantity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Quantity</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="price"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Price</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="$" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <DialogFooter className="pt-4">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit">
+              {defaultValues ? 'Save Changes' : 'Add Part'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Form>
+    );
+  }
+
 export default function InventoryPage() {
   const [parts, setParts] = useState<Part[]>(initialParts);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingPart, setEditingPart] = useState<Part | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
-
-  const form = useForm<z.infer<typeof partSchema>>({
-    resolver: zodResolver(partSchema),
-    defaultValues: {
-      partNumber: '',
-      description: '',
-      quantity: 0,
-      price: 0,
-    },
-  });
 
   const filteredParts = useMemo(() => {
     if (!searchTerm) return parts;
@@ -95,7 +187,7 @@ export default function InventoryPage() {
     );
   };
   
-  function onSubmit(values: z.infer<typeof partSchema>) {
+  function handleAddPart(values: z.infer<typeof partSchema>) {
     const newPart: Part = {
       id: crypto.randomUUID(),
       ...values,
@@ -105,15 +197,48 @@ export default function InventoryPage() {
       title: "Part Added",
       description: `"${values.description}" has been added to the inventory.`,
     })
-    form.reset();
     setIsAddDialogOpen(false);
   }
+
+  function handleEditPart(values: z.infer<typeof partSchema>) {
+    if (!editingPart) return;
+    setParts((currentParts) =>
+      currentParts.map((part) =>
+        part.id === editingPart.id ? { ...part, ...values } : part
+      )
+    );
+    toast({
+      title: 'Part Updated',
+      description: `"${values.description}" has been updated.`,
+    });
+    setEditingPart(null);
+    setIsEditDialogOpen(false);
+  }
+
+  function handleDeletePart(partId: string) {
+    const partToDelete = parts.find(p => p.id === partId);
+    if (partToDelete) {
+        setParts((currentParts) => currentParts.filter((part) => part.id !== partId));
+        toast({
+          title: 'Part Deleted',
+          description: `"${partToDelete.description}" has been removed from inventory.`,
+          variant: 'destructive',
+        });
+    }
+  }
+
+  const openEditDialog = (part: Part) => {
+    setEditingPart(part);
+    setIsEditDialogOpen(true);
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-background w-full">
       <div className="container mx-auto p-4 sm:p-6 lg:p-8">
         <header className="flex items-center justify-between mb-8">
-          <SumanLogo />
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold">Inventory</h1>
+          </div>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -128,72 +253,21 @@ export default function InventoryPage() {
                   Enter the details for the new part to add it to your inventory.
                 </DialogDescription>
               </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-                  <FormField
-                    control={form.control}
-                    name="partNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Part Number</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., TRK-011" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Serpentine Belt" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="quantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Quantity</FormLabel>
-                          <FormControl>
-                            <Input type="number" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="price"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Price</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" placeholder="$" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <DialogFooter className="pt-4">
-                    <DialogClose asChild>
-                      <Button type="button" variant="secondary">
-                        Cancel
-                      </Button>
-                    </DialogClose>
-                    <Button type="submit">Add Part</Button>
-                  </DialogFooter>
-                </form>
-              </Form>
+              <PartForm onSubmit={handleAddPart} onClose={() => setIsAddDialogOpen(false)} />
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Edit Part</DialogTitle>
+                <DialogDescription>
+                  Update the details for this part.
+                </DialogDescription>
+              </DialogHeader>
+              {editingPart && (
+                 <PartForm onSubmit={handleEditPart} defaultValues={editingPart} onClose={() => setIsEditDialogOpen(false)} />
+              )}
             </DialogContent>
           </Dialog>
         </header>
@@ -223,7 +297,7 @@ export default function InventoryPage() {
                       <TableHead>Description</TableHead>
                       <TableHead className="text-center w-[150px]">Quantity</TableHead>
                       <TableHead className="text-right w-[120px]">Price</TableHead>
-                      <TableHead className="text-center w-[120px]">Actions</TableHead>
+                      <TableHead className="text-center w-[200px]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -232,18 +306,45 @@ export default function InventoryPage() {
                         <TableRow key={part.id}>
                           <TableCell className="font-medium">{part.partNumber}</TableCell>
                           <TableCell>{part.description}</TableCell>
-                          <TableCell className="text-center">{part.quantity}</TableCell>
-                          <TableCell className="text-right">
-                            {part.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
-                          </TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.description}`}>
                                 <Minus className="h-4 w-4" />
                               </Button>
+                              <span className="w-8 text-center">{part.quantity}</span>
                               <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, 1)} aria-label={`Increase quantity for ${part.description}`}>
                                 <Plus className="h-4 w-4" />
                               </Button>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {part.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-2">
+                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} aria-label={`Edit ${part.description}`}>
+                                    <Edit className="h-4 w-4" />
+                                </Button>
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" aria-label={`Delete ${part.description}`}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                        This action cannot be undone. This will permanently delete the part
+                                        and remove its data from our servers.
+                                      </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleDeletePart(part.id)}>Continue</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
                             </div>
                           </TableCell>
                         </TableRow>
