@@ -10,7 +10,7 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { Home as HomeIcon, LifeBuoy, Settings as SettingsIcon } from 'lucide-react';
+import { HomeIcon, LifeBuoy, Settings as SettingsIcon } from 'lucide-react';
 
 import InventoryPage from '@/components/inventory-page';
 import SettingsPage from '@/components/settings-page';
@@ -125,6 +125,7 @@ export default function HomePage() {
       <SidebarInset>
         <header className="flex items-center justify-start gap-4 border-b p-2 md:hidden">
           <SidebarTrigger />
+          <SumanLogo />
         </header>
         <div className="flex-1 overflow-auto">{renderPage()}</div>
       </SidebarInset>

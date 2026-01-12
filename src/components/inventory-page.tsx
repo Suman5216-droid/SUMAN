@@ -21,6 +21,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
+  DialogClose
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -161,9 +162,11 @@ function PartForm({
             />
           </div>
           <DialogFooter className="pt-4">
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
+            <DialogClose asChild>
+              <Button type="button" variant="secondary">
+                Cancel
+              </Button>
+            </DialogClose>
             <Button type="submit">
               {defaultValues ? 'Save Changes' : 'Add Part'}
             </Button>
@@ -326,7 +329,17 @@ export default function InventoryPage() {
   }
   
   if (!isClient) {
-    return null;
+    return (
+        <div className="flex flex-col min-h-screen bg-background w-full">
+            <div className="container mx-auto p-4 sm:p-6 lg:p-8">
+                <header className="mb-8">
+                    <div className='flex flex-wrap items-center justify-between gap-4 mb-6'>
+                        <h1 className="text-2xl font-bold">Inventory</h1>
+                    </div>
+                </header>
+            </div>
+        </div>
+    );
   }
 
   return (
@@ -335,23 +348,23 @@ export default function InventoryPage() {
         <header className="mb-8">
             <div className='flex flex-wrap items-center justify-between gap-4 mb-6'>
                 <h1 className="text-2xl font-bold">Inventory</h1>
-                <div className="flex items-center gap-2">
-                    <Button onClick={exportToCSV} variant="outline">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <Button onClick={exportToCSV} variant="outline" size="sm">
                         <FileDown className="mr-2 h-4 w-4" />
-                        Export CSV
+                        CSV
                     </Button>
-                    <Button onClick={exportToPDF} variant="outline">
+                    <Button onClick={exportToPDF} variant="outline" size="sm">
                         <FileDown className="mr-2 h-4 w-4" />
-                        Export PDF
+                        PDF
                     </Button>
                     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                         <DialogTrigger asChild>
-                        <Button>
+                        <Button size="sm">
                             <PlusCircle className="mr-2 h-4 w-4" />
-                            Add New Part
+                            Add Part
                         </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px]">
+                        <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                             <DialogTitle>Add New Part</DialogTitle>
                         </DialogHeader>
@@ -385,7 +398,7 @@ export default function InventoryPage() {
                         <CardTitle className="text-sm font-medium">Highest Value Part</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold truncate">
+                        <div className="text-lg font-bold truncate">
                             {inventorySummary.highestValuePart ? inventorySummary.highestValuePart.partName : 'N/A'}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -398,7 +411,7 @@ export default function InventoryPage() {
                         <CardTitle className="text-sm font-medium">Lowest Value Part</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold truncate">
+                        <div className="text-lg font-bold truncate">
                             {inventorySummary.lowestValuePart ? inventorySummary.lowestValuePart.partName : 'N/A'}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -409,7 +422,7 @@ export default function InventoryPage() {
             </div>
 
             <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Edit Part</DialogTitle>
                 </DialogHeader>
@@ -422,7 +435,7 @@ export default function InventoryPage() {
 
         <main>
           <Card>
-            <CardHeader className="border-b">
+            <CardHeader className="border-b px-4 sm:px-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <CardTitle>Current Inventory</CardTitle>
                 <div className="relative w-full sm:w-auto sm:max-w-xs">
@@ -442,40 +455,43 @@ export default function InventoryPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Part Name</TableHead>
-                      <TableHead>Part Number</TableHead>
-                      <TableHead>Supplier</TableHead>
-                      <TableHead className="text-center w-[150px]">Quantity</TableHead>
-                      <TableHead className="text-right w-[120px]">Price</TableHead>
-                      <TableHead className="text-right w-[120px]">Total Value</TableHead>
-                      <TableHead className="text-center w-[200px]">Actions</TableHead>
+                      <TableHead className="hidden md:table-cell">Part Number</TableHead>
+                      <TableHead className="hidden sm:table-cell">Supplier</TableHead>
+                      <TableHead className="text-center">Quantity</TableHead>
+                      <TableHead className="text-right hidden md:table-cell">Price</TableHead>
+                      <TableHead className="text-right">Total Value</TableHead>
+                      <TableHead className="text-center">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filteredParts.length > 0 ? (
                       filteredParts.map((part) => (
                         <TableRow key={part.id}>
-                          <TableCell className="font-medium">{part.partName}</TableCell>
-                          <TableCell>{part.partNumber}</TableCell>
-                          <TableCell>{part.supplier}</TableCell>
+                          <TableCell className="font-medium">
+                            <div className="font-medium">{part.partName}</div>
+                            <div className="text-sm text-muted-foreground md:hidden">{part.partNumber}</div>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">{part.partNumber}</TableCell>
+                          <TableCell className="hidden sm:table-cell">{part.supplier}</TableCell>
                           <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-2">
-                               <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.partNumber}`}>
+                            <div className="flex items-center justify-center gap-1 sm:gap-2">
+                               <Button variant="outline" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.partNumber}`}>
                                 <Minus className="h-4 w-4" />
                               </Button>
-                              <span className="w-8 text-center">{part.quantity}</span>
-                              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, 1)} aria-label={`Increase quantity for ${part.partNumber}`}>
+                              <span className="w-8 text-center text-sm sm:text-base">{part.quantity}</span>
+                              <Button variant="outline" size="icon" className="h-7 w-7 sm:h-8 sm:w-8" onClick={() => handleUpdateQuantity(part.id, 1)} aria-label={`Increase quantity for ${part.partNumber}`}>
                                 <Plus className="h-4 w-4" />
                               </Button>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right hidden md:table-cell">
                             {part.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
                           </TableCell>
                           <TableCell className="text-right">
                             {(part.quantity * part.price).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
                           </TableCell>
                           <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-2">
+                            <div className="flex items-center justify-center gap-1">
                                 <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} aria-label={`Edit ${part.partNumber}`}>
                                     <Edit className="h-4 w-4" />
                                 </Button>
