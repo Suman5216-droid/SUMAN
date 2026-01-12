@@ -175,6 +175,10 @@ export default function InventoryPage() {
     );
   }, [parts, searchTerm]);
 
+  const totalInventoryValue = useMemo(() => {
+    return parts.reduce((total, part) => total + part.quantity * part.price, 0);
+  }, [parts]);
+
   const handleUpdateQuantity = (partId: string, change: number) => {
     setParts((currentParts) =>
       currentParts.map((part) => {
@@ -235,41 +239,52 @@ export default function InventoryPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background w-full">
       <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-        <header className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold">Inventory</h1>
-          </div>
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add New Part
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Add New Part</DialogTitle>
-                <DialogDescription>
-                  Enter the details for the new part to add it to your inventory.
-                </DialogDescription>
-              </DialogHeader>
-              <PartForm onSubmit={handleAddPart} onClose={() => setIsAddDialogOpen(false)} />
-            </DialogContent>
-          </Dialog>
+        <header className="mb-8">
+            <div className='flex items-center justify-between mb-4'>
+                <h1 className="text-2xl font-bold">Inventory</h1>
+                <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                    <DialogTrigger asChild>
+                    <Button>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add New Part
+                    </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Add New Part</DialogTitle>
+                        <DialogDescription>
+                        Enter the details for the new part to add it to your inventory.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <PartForm onSubmit={handleAddPart} onClose={() => setIsAddDialogOpen(false)} />
+                    </DialogContent>
+                </Dialog>
+            </div>
+            
+            <Card>
+                <CardHeader>
+                    <CardTitle>Total Inventory Value</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-3xl font-bold">
+                    {totalInventoryValue.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+                    </p>
+                </CardContent>
+            </Card>
 
-          <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Edit Part</DialogTitle>
-                <DialogDescription>
-                  Update the details for this part.
-                </DialogDescription>
-              </DialogHeader>
-              {editingPart && (
-                 <PartForm onSubmit={handleEditPart} defaultValues={editingPart} onClose={() => setIsEditDialogOpen(false)} />
-              )}
-            </DialogContent>
-          </Dialog>
+            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Edit Part</DialogTitle>
+                    <DialogDescription>
+                    Update the details for this part.
+                    </DialogDescription>
+                </DialogHeader>
+                {editingPart && (
+                    <PartForm onSubmit={handleEditPart} defaultValues={editingPart} onClose={() => setIsEditDialogOpen(false)} />
+                )}
+                </DialogContent>
+            </Dialog>
         </header>
 
         <main>
@@ -297,6 +312,7 @@ export default function InventoryPage() {
                       <TableHead>Description</TableHead>
                       <TableHead className="text-center w-[150px]">Quantity</TableHead>
                       <TableHead className="text-right w-[120px]">Price</TableHead>
+                      <TableHead className="text-right w-[120px]">Total Value</TableHead>
                       <TableHead className="text-center w-[200px]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -319,6 +335,9 @@ export default function InventoryPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             {part.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {(part.quantity * part.price).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
                           </TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
@@ -351,7 +370,7 @@ export default function InventoryPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center">
+                        <TableCell colSpan={6} className="h-24 text-center">
                           No parts found.
                         </TableCell>
                       </TableRow>
