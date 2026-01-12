@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { PlusCircle, Search, Edit, Trash2, Minus, Plus } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Minus, Plus, FileDown } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -35,34 +35,38 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from "@/hooks/use-toast";
+import jsPDF from "jspdf";
+import "jspdf-autotable";
 
 type Part = {
   id: string;
   partName: string;
   partNumber: string;
+  supplier: string;
   quantity: number;
   price: number;
 };
 
 const initialParts: Part[] = [
-    { id: '1', partName: 'Oil Filter', partNumber: 'TRK-001', quantity: 15, price: 45.99 },
-    { id: '2', partName: 'Brake Pad Set', partNumber: 'TRK-002', quantity: 30, price: 120.50 },
-    { id: '3', partName: 'Air Filter', partNumber: 'TRK-003', quantity: 10, price: 75.00 },
-    { id: '4', partName: 'Headlight Bulb', partNumber: 'TRK-004', quantity: 8, price: 150.75 },
-    { id: '5', partName: 'Windshield Wiper', partNumber: 'TRK-005', quantity: 22, price: 89.99 },
-    { id: '6', partName: 'Tire Pressure Sensor', partNumber: 'TRK-006', quantity: 18, price: 35.25 },
-    { id: '7', partName: 'Alternator', partNumber: 'TRK-007', quantity: 40, price: 95.00 },
-    { id: '8', partName: 'Radiator', partNumber: 'TRK-008', quantity: 12, price: 210.00 },
-    { id: '9', partName: 'Starter Motor', partNumber: 'TRK-009', quantity: 50, price: 450.00 },
-    { id: '10', partName: 'Spark Plug', partNumber: 'TRK-010', quantity: 100, price: 12.99 },
+    { id: '1', partName: 'Oil Filter', partNumber: 'TRK-001', supplier: 'Supplier A', quantity: 15, price: 45.99 },
+    { id: '2', partName: 'Brake Pad Set', partNumber: 'TRK-002', supplier: 'Supplier B', quantity: 30, price: 120.50 },
+    { id: '3', partName: 'Air Filter', partNumber: 'TRK-003', supplier: 'Supplier A', quantity: 10, price: 75.00 },
+    { id: '4', partName: 'Headlight Bulb', partNumber: 'TRK-004', supplier: 'Supplier C', quantity: 8, price: 150.75 },
+    { id: '5', partName: 'Windshield Wiper', partNumber: 'TRK-005', supplier: 'Supplier B', quantity: 22, price: 89.99 },
+    { id: '6', partName: 'Tire Pressure Sensor', partNumber: 'TRK-006', supplier: 'Supplier D', quantity: 18, price: 35.25 },
+    { id: '7', partName: 'Alternator', partNumber: 'TRK-007', supplier: 'Supplier A', quantity: 40, price: 95.00 },
+    { id: '8', partName: 'Radiator', partNumber: 'TRK-008', supplier: 'Supplier C', quantity: 12, price: 210.00 },
+    { id: '9', partName: 'Starter Motor', partNumber: 'TRK-009', supplier: 'Supplier D', quantity: 50, price: 450.00 },
+    { id: '10', partName: 'Spark Plug', partNumber: 'TRK-010', supplier: 'Supplier A', quantity: 100, price: 12.99 },
 ];
 
 const partSchema = z.object({
   partName: z.string().min(1, 'Part name is required'),
   partNumber: z.string().min(1, 'Part number is required'),
+  supplier: z.string().min(1, 'Supplier is required'),
   quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative number'),
   price: z.coerce.number().min(0.01, 'Price must be greater than 0'),
 });
@@ -81,6 +85,7 @@ function PartForm({
       defaultValues: defaultValues || {
         partName: '',
         partNumber: '',
+        supplier: '',
         quantity: 0,
         price: 0,
       },
@@ -110,6 +115,19 @@ function PartForm({
                 <FormLabel>Part Number</FormLabel>
                 <FormControl>
                   <Input placeholder="e.g., TRK-011" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="supplier"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Supplier</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., Supplier A" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -192,13 +210,26 @@ export default function InventoryPage() {
     return parts.filter(
       (part) =>
         part.partNumber.toLowerCase().includes(lowercasedSearchTerm) ||
-        part.partName.toLowerCase().includes(lowercasedSearchTerm)
+        part.partName.toLowerCase().includes(lowercasedSearchTerm) ||
+        part.supplier.toLowerCase().includes(lowercasedSearchTerm)
     );
   }, [parts, searchTerm]);
 
-  const totalInventoryValue = useMemo(() => {
-    return parts.reduce((total, part) => total + part.quantity * part.price, 0);
+  const inventorySummary = useMemo(() => {
+    const totalValue = parts.reduce((total, part) => total + part.quantity * part.price, 0);
+    const totalParts = parts.reduce((total, part) => total + part.quantity, 0);
+
+    let highestValuePart: Part | null = null;
+    let lowestValuePart: Part | null = null;
+
+    if (parts.length > 0) {
+        highestValuePart = parts.reduce((max, part) => (part.price > max.price ? part : max));
+        lowestValuePart = parts.reduce((min, part) => (part.price < min.price ? part : min));
+    }
+
+    return { totalValue, totalParts, highestValuePart, lowestValuePart };
   }, [parts]);
+
 
   const handleUpdateQuantity = (partId: string, change: number) => {
     setParts((currentParts) =>
@@ -256,6 +287,45 @@ export default function InventoryPage() {
     setEditingPart(part);
     setIsEditDialogOpen(true);
   };
+
+  const exportToCSV = () => {
+    const headers = ['Part Name', 'Part Number', 'Supplier', 'Quantity', 'Price', 'Total Value'];
+    const rows = filteredParts.map(part => [
+      part.partName,
+      part.partNumber,
+      part.supplier,
+      part.quantity,
+      part.price.toFixed(2),
+      (part.quantity * part.price).toFixed(2)
+    ].join(','));
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "inventory.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  const exportToPDF = () => {
+    const doc = new jsPDF();
+    doc.text("Inventory Report", 14, 16);
+    (doc as any).autoTable({
+        head: [['Part Name', 'Part Number', 'Supplier', 'Quantity', 'Price', 'Total Value']],
+        body: filteredParts.map(part => [
+            part.partName,
+            part.partNumber,
+            part.supplier,
+            part.quantity,
+            `$${part.price.toFixed(2)}`,
+            `$${(part.quantity * part.price).toFixed(2)}`
+        ]),
+        startY: 20,
+    });
+    doc.save('inventory.pdf');
+  }
   
   if (!isClient) {
     return null;
@@ -265,37 +335,83 @@ export default function InventoryPage() {
     <div className="flex flex-col min-h-screen bg-background w-full">
       <div className="container mx-auto p-4 sm:p-6 lg:p-8">
         <header className="mb-8">
-            <div className='flex items-center justify-between mb-4'>
+            <div className='flex flex-wrap items-center justify-between gap-4 mb-6'>
                 <h1 className="text-2xl font-bold">Inventory</h1>
-                <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                    <DialogTrigger asChild>
-                    <Button>
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add New Part
+                <div className="flex items-center gap-2">
+                    <Button onClick={exportToCSV} variant="outline">
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Export CSV
                     </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>Add New Part</DialogTitle>
-                        <DialogDescription>
-                        Enter the details for the new part to add it to your inventory.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <PartForm onSubmit={handleAddPart} onClose={() => setIsAddDialogOpen(false)} />
-                    </DialogContent>
-                </Dialog>
+                    <Button onClick={exportToPDF} variant="outline">
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Export PDF
+                    </Button>
+                    <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                        <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add New Part
+                        </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle>Add New Part</DialogTitle>
+                            <DialogDescription>
+                            Enter the details for the new part to add it to your inventory.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <PartForm onSubmit={handleAddPart} onClose={() => setIsAddDialogOpen(false)} />
+                        </DialogContent>
+                    </Dialog>
+                </div>
             </div>
             
-            <Card>
-                <CardHeader>
-                    <CardTitle>Total Inventory Value</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-3xl font-bold">
-                    {totalInventoryValue.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
-                    </p>
-                </CardContent>
-            </Card>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Inventory Value</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">
+                            {inventorySummary.totalValue.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Parts</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{inventorySummary.totalParts}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Highest Value Part</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">
+                            {inventorySummary.highestValuePart ? inventorySummary.highestValuePart.partName : 'N/A'}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {inventorySummary.highestValuePart ? inventorySummary.highestValuePart.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : ''}
+                        </p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Lowest Value Part</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">
+                            {inventorySummary.lowestValuePart ? inventorySummary.lowestValuePart.partName : 'N/A'}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {inventorySummary.lowestValuePart ? inventorySummary.lowestValuePart.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : ''}
+                        </p>
+                    </CardContent>
+                </Card>
+            </div>
 
             <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                 <DialogContent className="sm:max-w-[425px]">
@@ -335,6 +451,7 @@ export default function InventoryPage() {
                     <TableRow>
                       <TableHead>Part Name</TableHead>
                       <TableHead>Part Number</TableHead>
+                      <TableHead>Supplier</TableHead>
                       <TableHead className="text-center w-[150px]">Quantity</TableHead>
                       <TableHead className="text-right w-[120px]">Price</TableHead>
                       <TableHead className="text-right w-[120px]">Total Value</TableHead>
@@ -347,6 +464,7 @@ export default function InventoryPage() {
                         <TableRow key={part.id}>
                           <TableCell className="font-medium">{part.partName}</TableCell>
                           <TableCell>{part.partNumber}</TableCell>
+                          <TableCell>{part.supplier}</TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.partNumber}`}>
@@ -395,7 +513,7 @@ export default function InventoryPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={6} className="h-24 text-center">
+                        <TableCell colSpan={7} className="h-24 text-center">
                           No parts found.
                         </TableCell>
                       </TableRow>
