@@ -41,25 +41,27 @@ import { useToast } from "@/hooks/use-toast";
 
 type Part = {
   id: string;
+  partName: string;
   partNumber: string;
   quantity: number;
   price: number;
 };
 
 const initialParts: Part[] = [
-  { id: '1', partNumber: 'TRK-001', quantity: 15, price: 45.99 },
-  { id: '2', partNumber: 'TRK-002', quantity: 30, price: 120.50 },
-  { id: '3', partNumber: 'TRK-003', quantity: 10, price: 75.00 },
-  { id: '4', partNumber: 'TRK-004', quantity: 8, price: 150.75 },
-  { id: '5', partNumber: 'TRK-005', quantity: 22, price: 89.99 },
-  { id: '6', partNumber: 'TRK-006', quantity: 18, price: 35.25 },
-  { id: '7', partNumber: 'TRK-007', quantity: 40, price: 95.00 },
-  { id: '8', partNumber: 'TRK-008', quantity: 12, price: 210.00 },
-  { id: '9', partNumber: 'TRK-009', quantity: 50, price: 450.00 },
-  { id: '10', partNumber: 'TRK-010', quantity: 100, price: 12.99 },
+    { id: '1', partName: 'Oil Filter', partNumber: 'TRK-001', quantity: 15, price: 45.99 },
+    { id: '2', partName: 'Brake Pad Set', partNumber: 'TRK-002', quantity: 30, price: 120.50 },
+    { id: '3', partName: 'Air Filter', partNumber: 'TRK-003', quantity: 10, price: 75.00 },
+    { id: '4', partName: 'Headlight Bulb', partNumber: 'TRK-004', quantity: 8, price: 150.75 },
+    { id: '5', partName: 'Windshield Wiper', partNumber: 'TRK-005', quantity: 22, price: 89.99 },
+    { id: '6', partName: 'Tire Pressure Sensor', partNumber: 'TRK-006', quantity: 18, price: 35.25 },
+    { id: '7', partName: 'Alternator', partNumber: 'TRK-007', quantity: 40, price: 95.00 },
+    { id: '8', partName: 'Radiator', partNumber: 'TRK-008', quantity: 12, price: 210.00 },
+    { id: '9', partName: 'Starter Motor', partNumber: 'TRK-009', quantity: 50, price: 450.00 },
+    { id: '10', partName: 'Spark Plug', partNumber: 'TRK-010', quantity: 100, price: 12.99 },
 ];
 
 const partSchema = z.object({
+  partName: z.string().min(1, 'Part name is required'),
   partNumber: z.string().min(1, 'Part number is required'),
   quantity: z.coerce.number().int().min(0, 'Quantity must be a non-negative number'),
   price: z.coerce.number().min(0.01, 'Price must be greater than 0'),
@@ -77,6 +79,7 @@ function PartForm({
     const form = useForm<z.infer<typeof partSchema>>({
       resolver: zodResolver(partSchema),
       defaultValues: defaultValues || {
+        partName: '',
         partNumber: '',
         quantity: 0,
         price: 0,
@@ -86,6 +89,19 @@ function PartForm({
     return (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
+          <FormField
+            control={form.control}
+            name="partName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Part Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., Oil Filter" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="partNumber"
@@ -150,9 +166,11 @@ export default function InventoryPage() {
 
   const filteredParts = useMemo(() => {
     if (!searchTerm) return parts;
+    const lowercasedSearchTerm = searchTerm.toLowerCase();
     return parts.filter(
       (part) =>
-        part.partNumber.toLowerCase().includes(searchTerm.toLowerCase())
+        part.partNumber.toLowerCase().includes(lowercasedSearchTerm) ||
+        part.partName.toLowerCase().includes(lowercasedSearchTerm)
     );
   }, [parts, searchTerm]);
 
@@ -180,7 +198,7 @@ export default function InventoryPage() {
     setParts((currentParts) => [newPart, ...currentParts]);
     toast({
       title: "Part Added",
-      description: `Part "${values.partNumber}" has been added to the inventory.`,
+      description: `Part "${values.partName}" has been added to the inventory.`,
     })
     setIsAddDialogOpen(false);
   }
@@ -194,7 +212,7 @@ export default function InventoryPage() {
     );
     toast({
       title: 'Part Updated',
-      description: `Part "${values.partNumber}" has been updated.`,
+      description: `Part "${values.partName}" has been updated.`,
     });
     setEditingPart(null);
     setIsEditDialogOpen(false);
@@ -206,7 +224,7 @@ export default function InventoryPage() {
         setParts((currentParts) => currentParts.filter((part) => part.id !== partId));
         toast({
           title: 'Part Deleted',
-          description: `Part "${partToDelete.partNumber}" has been removed from inventory.`,
+          description: `Part "${partToDelete.partName}" has been removed from inventory.`,
           variant: 'destructive',
         });
     }
@@ -289,6 +307,7 @@ export default function InventoryPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Part Name</TableHead>
                       <TableHead>Part Number</TableHead>
                       <TableHead className="text-center w-[150px]">Quantity</TableHead>
                       <TableHead className="text-right w-[120px]">Price</TableHead>
@@ -300,7 +319,8 @@ export default function InventoryPage() {
                     {filteredParts.length > 0 ? (
                       filteredParts.map((part) => (
                         <TableRow key={part.id}>
-                          <TableCell className="font-medium">{part.partNumber}</TableCell>
+                          <TableCell className="font-medium">{part.partName}</TableCell>
+                          <TableCell>{part.partNumber}</TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-2">
                                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleUpdateQuantity(part.id, -1)} aria-label={`Decrease quantity for ${part.partNumber}`}>
@@ -349,7 +369,7 @@ export default function InventoryPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center">
+                        <TableCell colSpan={6} className="h-24 text-center">
                           No parts found.
                         </TableCell>
                       </TableRow>
