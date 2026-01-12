@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { PlusCircle, Search, Edit, Trash2, Minus, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -157,12 +157,34 @@ function PartForm({
   }
 
 export default function InventoryPage() {
-  const [parts, setParts] = useState<Part[]>(initialParts);
+  const [parts, setParts] = useState<Part[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingPart, setEditingPart] = useState<Part | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+    try {
+        const storedParts = localStorage.getItem('inventory_parts');
+        if (storedParts) {
+            setParts(JSON.parse(storedParts));
+        } else {
+            setParts(initialParts);
+        }
+    } catch (error) {
+        console.error("Failed to parse parts from localStorage", error);
+        setParts(initialParts);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isClient) {
+        localStorage.setItem('inventory_parts', JSON.stringify(parts));
+    }
+  }, [parts, isClient]);
 
   const filteredParts = useMemo(() => {
     if (!searchTerm) return parts;
@@ -234,6 +256,10 @@ export default function InventoryPage() {
     setEditingPart(part);
     setIsEditDialogOpen(true);
   };
+  
+  if (!isClient) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background w-full">
