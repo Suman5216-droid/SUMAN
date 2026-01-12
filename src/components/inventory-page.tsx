@@ -223,8 +223,8 @@ export default function InventoryPage() {
     let lowestValuePart: Part | null = null;
 
     if (parts.length > 0) {
-        highestValuePart = parts.reduce((max, part) => (part.price > max.price ? part : max));
-        lowestValuePart = parts.reduce((min, part) => (part.price < min.price ? part : min));
+        highestValuePart = parts.reduce((max, part) => (part.price * part.quantity > max.price * max.quantity ? part : max));
+        lowestValuePart = parts.reduce((min, part) => (part.price * part.quantity < min.price * min.quantity ? part : min));
     }
 
     return { totalValue, totalParts, highestValuePart, lowestValuePart };
@@ -394,7 +394,7 @@ export default function InventoryPage() {
                             {inventorySummary.highestValuePart ? inventorySummary.highestValuePart.partName : 'N/A'}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            {inventorySummary.highestValuePart ? inventorySummary.highestValuePart.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : ''}
+                            {inventorySummary.highestValuePart ? (inventorySummary.highestValuePart.price * inventorySummary.highestValuePart.quantity).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : ''}
                         </p>
                     </CardContent>
                 </Card>
@@ -407,7 +407,7 @@ export default function InventoryPage() {
                             {inventorySummary.lowestValuePart ? inventorySummary.lowestValuePart.partName : 'N/A'}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            {inventorySummary.lowestValuePart ? inventorySummary.lowestValuePart.price.toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : ''}
+                            {inventorySummary.lowestValuePart ? (inventorySummary.lowestValuePart.price * inventorySummary.lowestValuePart.quantity).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : ''}
                         </p>
                     </CardContent>
                 </Card>
