@@ -22,7 +22,7 @@ function SupportPage() {
     return (
         <div className="container mx-auto p-4 sm:p-6 lg:p-8">
             <h1 className="text-2xl font-bold mb-4">Support</h1>
-            <p>For support, please contact us at support@suman.app.</p>
+            <p>For support, please contact us at rs552188@gmail.com or by phone at +14378186613.</p>
         </div>
     )
 }
